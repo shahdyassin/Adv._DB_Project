@@ -4,7 +4,7 @@ GO
 USE ITI_Exam_DB;
 GO
 
-/* 1. ITI*/
+/* 1. ITI */
 CREATE TABLE ITI (
     ITI_ID      INT IDENTITY(1,1)  NOT NULL,
     ITI_Name    NVARCHAR(100)      NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE ITI (
 );
 GO
 
-/* 2. Branch */
+/* 2. Branch*/
 CREATE TABLE Branch (
     Branch_ID    INT IDENTITY(1,1) NOT NULL,
     Branch_Name  NVARCHAR(100)     NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE Branch (
 );
 GO
 
-/*3. Department*/
+/* 3. Department*/
 CREATE TABLE Department (
     Dept_ID      INT IDENTITY(1,1) NOT NULL,
     Dept_Name    NVARCHAR(100)     NOT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE Department (
 );
 GO
 
-/* 4. Question_Type*/
+/*  4. Question_Type */
 CREATE TABLE Question_Type (
     Type_ID      INT IDENTITY(1,1) NOT NULL,
     Type_Name    NVARCHAR(50)      NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE Course (
 );
 GO
 
-/* 6. Topic*/
+/* 6. Topic */
 CREATE TABLE Topic (
     Topic_ID     INT IDENTITY(1,1) NOT NULL,
     Topic_Name   NVARCHAR(150)     NOT NULL,
@@ -71,7 +71,7 @@ CREATE TABLE Topic (
 );
 GO
 
-/* 7. Instructor */
+/*  7. Instructor */
 CREATE TABLE Instructor (
     Instructor_ID  INT IDENTITY(1,1) NOT NULL,
     Full_Name      NVARCHAR(100)     NOT NULL,
@@ -84,7 +84,7 @@ CREATE TABLE Instructor (
 );
 GO
 
-/* 8. Student*/
+/*  8. Student */
 CREATE TABLE Student (
     Student_ID   INT IDENTITY(1,1) NOT NULL,
     Full_Name    NVARCHAR(100)     NOT NULL,
@@ -99,13 +99,12 @@ CREATE TABLE Student (
 );
 GO
 
-/* 9. Question */
+/* 9. Question*/
 CREATE TABLE Question (
     Question_ID    INT IDENTITY(1,1) NOT NULL,
     Question_Text  NVARCHAR(1000)    NOT NULL,
     Type_ID        INT               NOT NULL,
     Topic_ID       INT               NOT NULL,
-    Model_Answer_Text   NVARCHAR(1000) NULL,   
     CONSTRAINT PK_Question PRIMARY KEY (Question_ID),
     CONSTRAINT FK_Question_Type FOREIGN KEY (Type_ID)
         REFERENCES Question_Type (Type_ID),
@@ -114,11 +113,11 @@ CREATE TABLE Question (
 );
 GO
 
-/* 10. Choice*/
+/* ---------------------------------------------------------------------
+   10. Choice */
 CREATE TABLE Choice (
     Choice_ID     INT IDENTITY(1,1) NOT NULL,
     Choice_Text   NVARCHAR(500)     NOT NULL,
-    Is_Correct    BIT               NOT NULL CONSTRAINT DF_Choice_IsCorrect DEFAULT (0),
     Question_ID   INT               NOT NULL,
     CONSTRAINT PK_Choice PRIMARY KEY (Choice_ID),
     CONSTRAINT UQ_Choice_Choice_Question UNIQUE (Choice_ID, Question_ID),
@@ -127,7 +126,25 @@ CREATE TABLE Choice (
 );
 GO
 
-/* 11. Exam */
+/* 11. Model_Answer */
+CREATE TABLE Model_Answer (
+    Model_Answer_ID  INT IDENTITY(1,1) NOT NULL,
+    Question_ID      INT               NOT NULL,
+    Choice_ID        INT               NULL,
+    Answer_Text      NVARCHAR(1000)    NULL,
+    CONSTRAINT PK_Model_Answer PRIMARY KEY (Model_Answer_ID),
+    CONSTRAINT UQ_Model_Answer_Question UNIQUE (Question_ID),
+    CONSTRAINT FK_Model_Answer_Question FOREIGN KEY (Question_ID)
+        REFERENCES Question (Question_ID),
+    -- the correct choice must belong to the SAME question (skipped when Choice_ID is NULL)
+    CONSTRAINT FK_Model_Answer_Choice FOREIGN KEY (Choice_ID, Question_ID)
+        REFERENCES Choice (Choice_ID, Question_ID),
+    CONSTRAINT CK_Model_Answer_HasValue
+        CHECK (Choice_ID IS NOT NULL OR Answer_Text IS NOT NULL)
+);
+GO
+
+/* 12. Exam */
 CREATE TABLE Exam (
     Exam_ID        INT IDENTITY(1,1) NOT NULL,
     Exam_Date      DATETIME          NOT NULL,
@@ -145,7 +162,7 @@ CREATE TABLE Exam (
 );
 GO
 
-/* 12. Instructor_Course  (M:N)*/
+/* 13. Instructor_Course */
 CREATE TABLE Instructor_Course (
     Instructor_ID  INT NOT NULL,
     Course_ID      INT NOT NULL,
@@ -157,7 +174,7 @@ CREATE TABLE Instructor_Course (
 );
 GO
 
-/* 13. Student_Course  (M:N)*/
+/* 14. Student_Course */
 CREATE TABLE Student_Course (
     Student_ID   INT  NOT NULL,
     Course_ID    INT  NOT NULL,
@@ -170,7 +187,7 @@ CREATE TABLE Student_Course (
 );
 GO
 
-/* 14. Exam_Question  (M:N) */
+/* 15. Exam_Question*/
 CREATE TABLE Exam_Question (
     Exam_ID      INT NOT NULL,
     Question_ID  INT NOT NULL,
@@ -184,7 +201,7 @@ CREATE TABLE Exam_Question (
 );
 GO
 
-/* 15. Student_Exam */
+/* 16. Student_Exam */
 CREATE TABLE Student_Exam (
     Student_Exam_ID  INT IDENTITY(1,1) NOT NULL,
     Student_ID       INT               NOT NULL,
@@ -205,7 +222,7 @@ CREATE TABLE Student_Exam (
 );
 GO
 
-/* 16. Student_Answer  (weak entity) */
+/* 17. Student_Answer  */
 CREATE TABLE Student_Answer (
     Student_Exam_ID  INT            NOT NULL,
     Exam_ID          INT            NOT NULL,
@@ -229,7 +246,7 @@ CREATE TABLE Student_Answer (
 );
 GO
 
-/* Helpful indexes on foreign keys (SQL Server does not create these) */
+/* Helpful indexes on foreign keys*/
 CREATE INDEX IX_Branch_ITI          ON Branch (ITI_ID);
 CREATE INDEX IX_Department_Branch   ON Department (Branch_ID);
 CREATE INDEX IX_Topic_Course        ON Topic (Course_ID);
@@ -239,9 +256,7 @@ CREATE INDEX IX_Question_Type       ON Question (Type_ID);
 CREATE INDEX IX_Question_Topic      ON Question (Topic_ID);
 CREATE INDEX IX_Choice_Question     ON Choice (Question_ID);
 
--- At most ONE correct choice per question
-CREATE UNIQUE INDEX UX_Choice_OneCorrect
-    ON Choice (Question_ID) WHERE Is_Correct = 1;
+CREATE INDEX IX_ModelAnswer_Choice  ON Model_Answer (Choice_ID);
 CREATE INDEX IX_Exam_Course         ON Exam (Course_ID);
 CREATE INDEX IX_Exam_Instructor     ON Exam (Instructor_ID);
 CREATE INDEX IX_StudentExam_Exam    ON Student_Exam (Exam_ID);
