@@ -31,15 +31,15 @@ OUTER APPLY (
     FROM   Student_Answer sa
     JOIN   Exam_Question  eq ON eq.Exam_ID     = sa.Exam_ID
                             AND eq.Question_ID = sa.Question_ID
-    LEFT JOIN Choice ch      ON ch.Choice_ID   = sa.Choice_ID
+    LEFT JOIN Model_Answer ma ON ma.Question_ID = sa.Question_ID
     WHERE  sa.Student_Exam_ID = se.Student_Exam_ID
-      AND  CASE WHEN sa.Choice_ID IS NOT NULL
-                THEN ch.Is_Correct        
-                ELSE sa.Is_Correct        
-           END = 1
+      AND (
+            (sa.Choice_ID IS NOT NULL AND sa.Choice_ID = ma.Choice_ID)  -- MCQ / True-False: matches Model_Answer
+         OR (sa.Choice_ID IS NULL     AND sa.Is_Correct = 1)            -- Text: graded value
+          )
 ) sc;
 GO
 
 /* Test*/
- SELECT * FROM vw_Student_Grade;
- SELECT * FROM vw_Student_Grade WHERE Student_ID = 1 ORDER BY Exam_Date;
+SELECT * FROM vw_Student_Grade;
+SELECT * FROM vw_Student_Grade WHERE Student_ID = 1 ORDER BY Exam_Date;
