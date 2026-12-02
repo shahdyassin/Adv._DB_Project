@@ -293,4 +293,94 @@ BEGIN
         THROW;
     END CATCH
 END;
-Go
+GO
+
+/* 5. Model_Answer*/
+CREATE OR ALTER PROCEDURE sp_Model_Answer_Select
+    @Model_Answer_ID INT = NULL,
+    @Question_ID     INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT Model_Answer_ID, Question_ID, Choice_ID, Answer_Text
+    FROM   Model_Answer
+    WHERE  (@Model_Answer_ID IS NULL OR Model_Answer_ID = @Model_Answer_ID)
+      AND  (@Question_ID     IS NULL OR Question_ID     = @Question_ID);
+END;
+GO
+
+CREATE OR ALTER PROCEDURE sp_Model_Answer_Insert
+    @Question_ID INT,
+    @Choice_ID   INT            = NULL,
+    @Answer_Text NVARCHAR(1000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM Question WHERE Question_ID = @Question_ID)
+        THROW 50041, 'Question not found.', 1;
+    IF @Choice_ID IS NULL AND @Answer_Text IS NULL
+        THROW 50046, 'Provide a Choice_ID or an Answer_Text.', 1;
+    IF @Choice_ID IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM Choice WHERE Choice_ID = @Choice_ID AND Question_ID = @Question_ID)
+        THROW 50042, 'This choice does not belong to the question.', 1;
+    IF EXISTS (SELECT 1 FROM Model_Answer WHERE Question_ID = @Question_ID)
+        THROW 50043, 'This question already has a model answer. Use sp_Model_Answer_Update.', 1;
+
+    BEGIN TRY
+        INSERT INTO Model_Answer (Question_ID, Choice_ID, Answer_Text)
+        VALUES (@Question_ID, @Choice_ID, @Answer_Text);
+
+        SELECT SCOPE_IDENTITY() AS New_Model_Answer_ID;
+    END TRY
+    BEGIN CATCH
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE sp_Model_Answer_Update
+    @Model_Answer_ID INT,
+    @Choice_ID       INT            = NULL,
+    @Answer_Text     NVARCHAR(1000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Question_ID INT;
+    SELECT @Question_ID = Question_ID FROM Model_Answer WHERE Model_Answer_ID = @Model_Answer_ID;
+
+    IF @Question_ID IS NULL
+        THROW 50044, 'Model answer not found.', 1;
+    IF @Choice_ID IS NULL AND @Answer_Text IS NULL
+        THROW 50046, 'Provide a Choice_ID or an Answer_Text.', 1;
+    IF @Choice_ID IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM Choice WHERE Choice_ID = @Choice_ID AND Question_ID = @Question_ID)
+        THROW 50042, 'This choice does not belong to the question.', 1;
+
+    BEGIN TRY
+        UPDATE Model_Answer
+        SET    Choice_ID   = @Choice_ID,
+               Answer_Text = @Answer_Text
+        WHERE  Model_Answer_ID = @Model_Answer_ID;
+    END TRY
+    BEGIN CATCH
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE sp_Model_Answer_Delete
+    @Model_Answer_ID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM Model_Answer WHERE Model_Answer_ID = @Model_Answer_ID)
+        THROW 50045, 'Model answer not found.', 1;
+
+    BEGIN TRY
+        DELETE FROM Model_Answer WHERE Model_Answer_ID = @Model_Answer_ID;
+    END TRY
+    BEGIN CATCH
+        THROW;
+    END CATCH
+END;
+GO
