@@ -53,9 +53,12 @@ CREATE TABLE Course (
     Course_ID       INT IDENTITY(1,1) NOT NULL,
     Course_Name     NVARCHAR(100)     NOT NULL,
     Duration_Hours  INT               NULL,
+    Dept_ID         INT               NOT NULL, 
     CONSTRAINT PK_Course PRIMARY KEY (Course_ID),
     CONSTRAINT UQ_Course_Name UNIQUE (Course_Name),
     CONSTRAINT CK_Course_Duration CHECK (Duration_Hours IS NULL OR Duration_Hours > 0)
+    CONSTRAINT FK_Course_Department FOREIGN KEY (Dept_ID)
+        REFERENCES Department (Dept_ID)
 );
 GO
 
@@ -74,7 +77,8 @@ GO
 /* 7. Instructor */
 CREATE TABLE Instructor (
     Instructor_ID  INT IDENTITY(1,1) NOT NULL,
-    Full_Name      NVARCHAR(100)     NOT NULL,
+    F_Name         NVARCHAR(50)      NOT NULL, 
+    L_Name         NVARCHAR(50)      NOT NULL,
     Email          NVARCHAR(150)     NOT NULL,
     Dept_ID        INT               NOT NULL,
     CONSTRAINT PK_Instructor PRIMARY KEY (Instructor_ID),
@@ -87,7 +91,8 @@ GO
 /* 8. Student */
 CREATE TABLE Student (
     Student_ID   INT IDENTITY(1,1) NOT NULL,
-    Full_Name    NVARCHAR(100)     NOT NULL,
+    F_Name       NVARCHAR(50)      NOT NULL, 
+    L_Name       NVARCHAR(50)      NOT NULL,
     Email        NVARCHAR(150)     NOT NULL,
     Birth_Date   DATE              NULL,
     Dept_ID      INT               NOT NULL,
@@ -105,7 +110,9 @@ CREATE TABLE Question (
     Question_Text  NVARCHAR(1000)    NOT NULL,
     Type_ID        INT               NOT NULL,
     Topic_ID       INT               NOT NULL,
+    Grade          INT               NOT NULL,
     CONSTRAINT PK_Question PRIMARY KEY (Question_ID),
+    CONSTRAINT CK_Question_Grade CHECK (Grade > 0), 
     CONSTRAINT FK_Question_Type FOREIGN KEY (Type_ID)
         REFERENCES Question_Type (Type_ID),
     CONSTRAINT FK_Question_Topic FOREIGN KEY (Topic_ID)
@@ -131,7 +138,7 @@ GO
 CREATE TABLE Model_Answer (
     Model_Answer_ID  INT IDENTITY(1,1) NOT NULL,
     Question_ID      INT               NOT NULL,
-    Choice_ID        INT               NULL,
+    Choice_ID        INT               NOT NULL, 
     Answer_Text      NVARCHAR(1000)    NULL,
     CONSTRAINT PK_Model_Answer PRIMARY KEY (Model_Answer_ID),
     CONSTRAINT UQ_Model_Answer_Question UNIQUE (Question_ID),
@@ -142,7 +149,10 @@ CREATE TABLE Model_Answer (
     CONSTRAINT FK_Model_Answer_Choice FOREIGN KEY (Choice_ID, Question_ID)
         REFERENCES Choice (Choice_ID, Question_ID),
     CONSTRAINT CK_Model_Answer_HasValue
-        CHECK (Choice_ID IS NOT NULL OR Answer_Text IS NOT NULL)
+        CHECK (Choice_ID IS NOT NULL OR Answer_Text IS NOT NULL),
+    CONSTRAINT FK_Model_Answer_Choice FOREIGN KEY (Choice_ID, Question_ID)
+        REFERENCES Choice (Choice_ID, Question_ID)
+
 );
 GO
 
@@ -193,9 +203,7 @@ GO
 CREATE TABLE Exam_Question (
     Exam_ID      INT NOT NULL,
     Question_ID  INT NOT NULL,
-    Degree       INT NOT NULL,
     CONSTRAINT PK_Exam_Question PRIMARY KEY (Exam_ID, Question_ID),
-    CONSTRAINT CK_ExamQuestion_Degree CHECK (Degree > 0),
     CONSTRAINT FK_ExamQuestion_Exam FOREIGN KEY (Exam_ID)
         REFERENCES Exam (Exam_ID) ON DELETE CASCADE,
     CONSTRAINT FK_ExamQuestion_Question FOREIGN KEY (Question_ID)
@@ -210,10 +218,11 @@ CREATE TABLE Student_Exam (
     Exam_ID          INT               NOT NULL,
     Start_Time       DATETIME          NULL,
     Submit_Time      DATETIME          NULL,
-    Grade            DECIMAL(5,2)      NULL,
-    CONSTRAINT PK_Student_Exam PRIMARY KEY (Student_Exam_ID),
+    Total_Score  DECIMAL(5,2) NULL, 
+    CONSTRAINT PK_Student_Exam PRIMARY KEY (Student_ID, Exam_ID),
     CONSTRAINT UQ_Student_Exam UNIQUE (Student_ID, Exam_ID),
     CONSTRAINT UQ_StudentExam_ID_Exam UNIQUE (Student_Exam_ID, Exam_ID),
+
     CONSTRAINT CK_StudentExam_Grade CHECK (Grade IS NULL OR Grade >= 0),
     CONSTRAINT CK_StudentExam_Time
         CHECK (Submit_Time IS NULL OR Start_Time IS NULL OR Submit_Time >= Start_Time),
@@ -226,14 +235,13 @@ GO
 
 /* 17. Student_Answer  (weak entity) */
 CREATE TABLE Student_Answer (
-    Student_Exam_ID  INT            NOT NULL,
+    Student_ID       INT            NOT NULL,
     Exam_ID          INT            NOT NULL,
     Question_ID      INT            NOT NULL,
     Choice_ID        INT            NULL,
     Answer_Text      NVARCHAR(1000) NULL,
     Is_Correct       BIT            NULL,
-    CONSTRAINT PK_Student_Answer PRIMARY KEY (Student_Exam_ID, Question_ID),
-
+    CONSTRAINT PK_Student_Answer PRIMARY KEY (Student_ID, Exam_ID, Question_ID),
     -- the answer belongs to this student's sitting AND that sitting's exam
     CONSTRAINT FK_StudentAnswer_StudentExam FOREIGN KEY (Student_Exam_ID, Exam_ID)
         REFERENCES Student_Exam (Student_Exam_ID, Exam_ID) ON DELETE CASCADE,
@@ -251,6 +259,7 @@ GO
 /* Helpful indexes on foreign keys (SQL Server does not create these) */
 CREATE INDEX IX_Branch_ITI          ON Branch (ITI_ID);
 CREATE INDEX IX_Department_Branch   ON Department (Branch_ID);
+CREATE INDEX IX_Course_Dept         ON Course (Dept_ID);
 CREATE INDEX IX_Topic_Course        ON Topic (Course_ID);
 CREATE INDEX IX_Instructor_Dept     ON Instructor (Dept_ID);
 CREATE INDEX IX_Student_Dept        ON Student (Dept_ID);
@@ -263,3 +272,38 @@ CREATE INDEX IX_Exam_Instructor     ON Exam (Instructor_ID);
 CREATE INDEX IX_StudentExam_Exam    ON Student_Exam (Exam_ID);
 CREATE INDEX IX_StudentAnswer_Q     ON Student_Answer (Question_ID);
 GO
+
+
+
+
+
+
+
+
+
+/* Optional: remove the 'Text' question type and its questions (only MCQ and True/False are used)
+   Run only if you do not need that data.*/
+
+DELETE sa FROM Student_Answer sa
+JOIN Question q ON q.Question_ID = sa.Question_ID
+JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
+WHERE qt.Type_Name = N'Text';
+
+DELETE eq FROM Exam_Question eq
+JOIN Question q ON q.Question_ID = eq.Question_ID
+JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
+WHERE qt.Type_Name = N'Text';
+
+DELETE ma FROM Model_Answer ma
+JOIN Question q ON q.Question_ID = ma.Question_ID
+JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
+WHERE qt.Type_Name = N'Text';
+
+DELETE q FROM Question q
+JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
+WHERE qt.Type_Name = N'Text';
+
+DELETE FROM Question_Type WHERE Type_Name = N'Text';
+
+GO
+
