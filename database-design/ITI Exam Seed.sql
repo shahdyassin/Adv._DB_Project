@@ -50,8 +50,7 @@ JOIN Branch b ON b.Branch_Name = v.Branch_Name;
 INSERT INTO Question_Type (Type_Name)
 VALUES 
         (N'MCQ'),
-        (N'True/False'),
-        (N'Text');
+        (N'True/False');
 
 /* 5. Course */
 INSERT INTO Course (Course_Name, Duration_Hours, Dept_ID)
