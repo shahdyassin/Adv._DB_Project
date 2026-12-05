@@ -56,7 +56,7 @@ CREATE TABLE Course (
     Dept_ID         INT               NOT NULL, 
     CONSTRAINT PK_Course PRIMARY KEY (Course_ID),
     CONSTRAINT UQ_Course_Name UNIQUE (Course_Name),
-    CONSTRAINT CK_Course_Duration CHECK (Duration_Hours IS NULL OR Duration_Hours > 0)
+    CONSTRAINT CK_Course_Duration CHECK (Duration_Hours IS NULL OR Duration_Hours > 0),
     CONSTRAINT FK_Course_Department FOREIGN KEY (Dept_ID)
         REFERENCES Department (Dept_ID)
 );
@@ -133,23 +133,17 @@ CREATE TABLE Choice (
 GO
 
 /* 11. Model_Answer  (1:1 with Question)
-   MCQ / True-False -> Choice_ID points to the correct choice
-   Text questions   -> Answer_Text holds the expected answer */
+   MCQ / True-False -> Choice_ID points to the correct choice */
 CREATE TABLE Model_Answer (
     Model_Answer_ID  INT IDENTITY(1,1) NOT NULL,
     Question_ID      INT               NOT NULL,
     Choice_ID        INT               NOT NULL, 
-    Answer_Text      NVARCHAR(1000)    NULL,
     CONSTRAINT PK_Model_Answer PRIMARY KEY (Model_Answer_ID),
     CONSTRAINT UQ_Model_Answer_Question UNIQUE (Question_ID),
     CONSTRAINT FK_Model_Answer_Question FOREIGN KEY (Question_ID)
         REFERENCES Question (Question_ID),
 
-    -- the correct choice must belong to the SAME question (skipped when Choice_ID is NULL)
-    CONSTRAINT FK_Model_Answer_Choice FOREIGN KEY (Choice_ID, Question_ID)
-        REFERENCES Choice (Choice_ID, Question_ID),
-    CONSTRAINT CK_Model_Answer_HasValue
-        CHECK (Choice_ID IS NOT NULL OR Answer_Text IS NOT NULL),
+    -- the correct choice must belong to the SAME question
     CONSTRAINT FK_Model_Answer_Choice FOREIGN KEY (Choice_ID, Question_ID)
         REFERENCES Choice (Choice_ID, Question_ID)
 
@@ -191,7 +185,9 @@ CREATE TABLE Student_Course (
     Student_ID   INT  NOT NULL,
     Course_ID    INT  NOT NULL,
     Enroll_Date  DATE NOT NULL CONSTRAINT DF_StudentCourse_Date DEFAULT (CAST(GETDATE() AS DATE)),
+    Grade        DECIMAL(5,2) NULL,
     CONSTRAINT PK_Student_Course PRIMARY KEY (Student_ID, Course_ID),
+    CONSTRAINT CK_StudentCourse_Grade CHECK (Grade IS NULL OR Grade >= 0),
     CONSTRAINT FK_StudCourse_Student FOREIGN KEY (Student_ID)
         REFERENCES Student (Student_ID) ON DELETE CASCADE,
     CONSTRAINT FK_StudCourse_Course FOREIGN KEY (Course_ID)
@@ -213,17 +209,14 @@ GO
 
 /* 16. Student_Exam */
 CREATE TABLE Student_Exam (
-    Student_Exam_ID  INT IDENTITY(1,1) NOT NULL,
     Student_ID       INT               NOT NULL,
     Exam_ID          INT               NOT NULL,
     Start_Time       DATETIME          NULL,
     Submit_Time      DATETIME          NULL,
     Total_Score  DECIMAL(5,2) NULL, 
     CONSTRAINT PK_Student_Exam PRIMARY KEY (Student_ID, Exam_ID),
-    CONSTRAINT UQ_Student_Exam UNIQUE (Student_ID, Exam_ID),
-    CONSTRAINT UQ_StudentExam_ID_Exam UNIQUE (Student_Exam_ID, Exam_ID),
 
-    CONSTRAINT CK_StudentExam_Grade CHECK (Grade IS NULL OR Grade >= 0),
+    CONSTRAINT CK_StudentExam_Grade CHECK (Total_Score IS NULL OR Total_Score >= 0),
     CONSTRAINT CK_StudentExam_Time
         CHECK (Submit_Time IS NULL OR Start_Time IS NULL OR Submit_Time >= Start_Time),
     CONSTRAINT FK_StudentExam_Student FOREIGN KEY (Student_ID)
@@ -239,12 +232,11 @@ CREATE TABLE Student_Answer (
     Exam_ID          INT            NOT NULL,
     Question_ID      INT            NOT NULL,
     Choice_ID        INT            NULL,
-    Answer_Text      NVARCHAR(1000) NULL,
     Is_Correct       BIT            NULL,
     CONSTRAINT PK_Student_Answer PRIMARY KEY (Student_ID, Exam_ID, Question_ID),
     -- the answer belongs to this student's sitting AND that sitting's exam
-    CONSTRAINT FK_StudentAnswer_StudentExam FOREIGN KEY (Student_Exam_ID, Exam_ID)
-        REFERENCES Student_Exam (Student_Exam_ID, Exam_ID) ON DELETE CASCADE,
+    CONSTRAINT FK_StudentAnswer_StudentExam FOREIGN KEY (Student_ID, Exam_ID)
+        REFERENCES Student_Exam (Student_ID, Exam_ID) ON DELETE CASCADE,
 
     -- the question must be part of that exam
     CONSTRAINT FK_StudentAnswer_ExamQuestion FOREIGN KEY (Exam_ID, Question_ID)
@@ -272,38 +264,3 @@ CREATE INDEX IX_Exam_Instructor     ON Exam (Instructor_ID);
 CREATE INDEX IX_StudentExam_Exam    ON Student_Exam (Exam_ID);
 CREATE INDEX IX_StudentAnswer_Q     ON Student_Answer (Question_ID);
 GO
-
-
-
-
-
-
-
-
-
-/* Optional: remove the 'Text' question type and its questions (only MCQ and True/False are used)
-   Run only if you do not need that data.*/
-
-DELETE sa FROM Student_Answer sa
-JOIN Question q ON q.Question_ID = sa.Question_ID
-JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
-WHERE qt.Type_Name = N'Text';
-
-DELETE eq FROM Exam_Question eq
-JOIN Question q ON q.Question_ID = eq.Question_ID
-JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
-WHERE qt.Type_Name = N'Text';
-
-DELETE ma FROM Model_Answer ma
-JOIN Question q ON q.Question_ID = ma.Question_ID
-JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
-WHERE qt.Type_Name = N'Text';
-
-DELETE q FROM Question q
-JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
-WHERE qt.Type_Name = N'Text';
-
-DELETE FROM Question_Type WHERE Type_Name = N'Text';
-
-GO
-
