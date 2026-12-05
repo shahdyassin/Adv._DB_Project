@@ -221,7 +221,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         IF ERROR_NUMBER() = 547
-            THROW 50024, 'Cannot delete this department because it still has students or instructors.', 1;
+            THROW 50024, 'Cannot delete this department because it still has students, instructors or courses.', 1;
         THROW;
     END CATCH
 END;
