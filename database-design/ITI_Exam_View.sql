@@ -17,6 +17,7 @@ SELECT
     CAST(p.Pct AS DECIMAL(5,2)) AS Percentage,
     CASE
         WHEN se.Submit_Time IS NULL THEN N'Not submitted'
+        WHEN se.Total_Score IS NULL THEN N'Not corrected'
         WHEN p.Pct >= 60 THEN N'Pass'
         ELSE N'Fail'
     END AS Result
