@@ -2,6 +2,8 @@ USE ITI_Exam_DB;
 GO
 
 /* 1. ITI*/
+-- Params: @ITI_ID (optional, NULL = all rows)
+-- Output: result set of ITI rows
 CREATE OR ALTER PROCEDURE sp_ITI_Select
     @ITI_ID INT = NULL
 AS
@@ -13,6 +15,8 @@ BEGIN
 END;
 GO
 
+-- Params: @ITI_Name, @Address (optional)
+-- Output: New_ITI_ID
 CREATE OR ALTER PROCEDURE sp_ITI_Insert
     @ITI_Name NVARCHAR(100),
     @Address  NVARCHAR(200) = NULL
@@ -31,6 +35,8 @@ BEGIN
 END;
 GO
 
+-- Params: @ITI_ID, @ITI_Name, @Address (optional)
+-- Output: none (error if the ITI is not found)
 CREATE OR ALTER PROCEDURE sp_ITI_Update
     @ITI_ID   INT,
     @ITI_Name NVARCHAR(100),
@@ -53,6 +59,8 @@ BEGIN
 END;
 GO
 
+-- Params: @ITI_ID
+-- Output: none (error if not found or it still has branches)
 CREATE OR ALTER PROCEDURE sp_ITI_Delete
     @ITI_ID INT
 AS
@@ -73,6 +81,8 @@ END;
 GO
 
 /* 2. Branch*/
+-- Params: @Branch_ID (optional, NULL = all rows)
+-- Output: result set of Branch rows
 CREATE OR ALTER PROCEDURE sp_Branch_Select
     @Branch_ID INT = NULL
 AS
@@ -84,6 +94,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Branch_Name, @Location (optional), @ITI_ID
+-- Output: New_Branch_ID (error if the ITI is not found)
 CREATE OR ALTER PROCEDURE sp_Branch_Insert
     @Branch_Name NVARCHAR(100),
     @Location    NVARCHAR(200) = NULL,
@@ -106,6 +118,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Branch_ID, @Branch_Name, @Location (optional), @ITI_ID
+-- Output: none (error if the branch or the ITI is not found)
 CREATE OR ALTER PROCEDURE sp_Branch_Update
     @Branch_ID   INT,
     @Branch_Name NVARCHAR(100),
@@ -132,6 +146,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Branch_ID
+-- Output: none (error if not found or it still has departments)
 CREATE OR ALTER PROCEDURE sp_Branch_Delete
     @Branch_ID INT
 AS
@@ -152,6 +168,8 @@ END;
 GO
 
 /* 3. Department*/
+-- Params: @Dept_ID (optional, NULL = all rows)
+-- Output: result set of Department rows
 CREATE OR ALTER PROCEDURE sp_Department_Select
     @Dept_ID INT = NULL
 AS
@@ -163,6 +181,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Dept_Name, @Branch_ID
+-- Output: New_Dept_ID (error if the branch is not found)
 CREATE OR ALTER PROCEDURE sp_Department_Insert
     @Dept_Name NVARCHAR(100),
     @Branch_ID INT
@@ -184,6 +204,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Dept_ID, @Dept_Name, @Branch_ID
+-- Output: none (error if the department or the branch is not found)
 CREATE OR ALTER PROCEDURE sp_Department_Update
     @Dept_ID   INT,
     @Dept_Name NVARCHAR(100),
@@ -208,6 +230,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Dept_ID
+-- Output: none (error if not found or it still has students, instructors or courses)
 CREATE OR ALTER PROCEDURE sp_Department_Delete
     @Dept_ID INT
 AS
@@ -228,6 +252,8 @@ END;
 GO
 
 /* 4. Question_Type*/
+-- Params: @Type_ID (optional, NULL = all rows)
+-- Output: result set of Question_Type rows
 CREATE OR ALTER PROCEDURE sp_Question_Type_Select
     @Type_ID INT = NULL
 AS
@@ -239,6 +265,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Type_Name
+-- Output: New_Type_ID
 CREATE OR ALTER PROCEDURE sp_Question_Type_Insert
     @Type_Name NVARCHAR(50)
 AS
@@ -256,6 +284,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Type_ID, @Type_Name
+-- Output: none (error if the question type is not found)
 CREATE OR ALTER PROCEDURE sp_Question_Type_Update
     @Type_ID   INT,
     @Type_Name NVARCHAR(50)
@@ -276,6 +306,8 @@ BEGIN
 END;
 GO
 
+-- Params: @Type_ID
+-- Output: none (error if not found or questions still use it)
 CREATE OR ALTER PROCEDURE sp_Question_Type_Delete
     @Type_ID INT
 AS
