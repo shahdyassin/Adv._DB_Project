@@ -5,7 +5,8 @@ GO
 --Student
 
 -- 1) sp_Student_Select
--- Params: @Student_ID (optional, NULL = all) | Output: Student_ID, F_Name, L_Name, Email, Birth_Date, Dept_ID
+-- Params: @Student_ID (optional, NULL = all) 
+-- Output: Student_ID, F_Name, L_Name, Email, Birth_Date, Dept_ID
 IF OBJECT_ID('dbo.sp_Student_Select','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Student_Select;
 GO
@@ -27,8 +28,8 @@ END;
 GO
 
 -- 2) sp_Student_Insert
--- Params: @F_Name, @L_Name, @Email, @Dept_ID, @Birth_Date (optional) | Output: New_Student_ID
--- Errors: 50082 email duplicate | 50083 department not found
+-- Params: @F_Name, @L_Name, @Email, @Dept_ID, @Birth_Date (optional) 
+-- Output: New_Student_ID
 IF OBJECT_ID('dbo.sp_Student_Insert','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Student_Insert;
 GO
@@ -60,8 +61,8 @@ END;
 GO
 
 -- 3) sp_Student_Update
--- Params: @Student_ID, @F_Name, @L_Name, @Email, @Dept_ID, @Birth_Date (optional) | Output: Rows_Affected
--- Errors: 50081 student not found | 50082 email duplicate | 50083 department not found
+-- Params: @Student_ID, @F_Name, @L_Name, @Email, @Dept_ID, @Birth_Date (optional) 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Student_Update','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Student_Update;
 GO
@@ -79,7 +80,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM Student WHERE Student_ID = @Student_ID)
             THROW 50081, 'Student not found.', 1;
 
-        -- الإيميل لازم يكون فاضي، مع استثناء صف الطالب نفسه
+        
         IF EXISTS (SELECT 1 FROM Student WHERE Email = @Email AND Student_ID <> @Student_ID)
             THROW 50082, 'Email already exists.', 1;
 
@@ -103,8 +104,8 @@ END;
 GO
 
 -- 4) sp_Student_Delete
--- Params: @Student_ID | Output: Rows_Affected
--- Errors: 50081 student not found | 50084 student still referenced (FK 547)
+-- Params: @Student_ID 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Student_Delete','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Student_Delete;
 GO
@@ -132,7 +133,8 @@ GO
 --COURSE 
 
 -- 5) sp_Course_Select
--- Params: @Course_ID (optional, NULL = all) | Output: Course_ID, Course_Name, Duration_Hours, Dept_ID
+-- Params: @Course_ID (optional, NULL = all) 
+-- Output: Course_ID, Course_Name, Duration_Hours, Dept_ID
 IF OBJECT_ID('dbo.sp_Course_Select','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Course_Select;
 GO
@@ -154,8 +156,8 @@ END;
 GO
 
 -- 6) sp_Course_Insert
--- Params: @Course_Name, @Dept_ID, @Duration_Hours (optional) | Output: New_Course_ID
--- Errors: 50092 course name duplicate | 50093 department not found
+-- Params: @Course_Name, @Dept_ID, @Duration_Hours (optional) 
+-- Output: New_Course_ID
 IF OBJECT_ID('dbo.sp_Course_Insert','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Course_Insert;
 GO
@@ -185,8 +187,8 @@ END;
 GO
 
 -- 7) sp_Course_Update
--- Params: @Course_ID, @Course_Name, @Dept_ID, @Duration_Hours (optional) | Output: Rows_Affected
--- Errors: 50091 course not found | 50092 course name duplicate | 50093 department not found
+-- Params: @Course_ID, @Course_Name, @Dept_ID, @Duration_Hours (optional) 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Course_Update','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Course_Update;
 GO
@@ -223,8 +225,8 @@ END;
 GO
 
 -- 8) sp_Course_Delete
--- Params: @Course_ID | Output: Rows_Affected
--- Errors: 50091 course not found | 50094 course still referenced (FK 547)
+-- Params: @Course_ID 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Course_Delete','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Course_Delete;
 GO
@@ -252,7 +254,8 @@ GO
 --TOPIC 
 
 -- 9) sp_Topic_Select
--- Params: @Topic_ID (optional, NULL = all) | Output: Topic_ID, Topic_Name, Course_ID
+-- Params: @Topic_ID (optional, NULL = all) 
+-- Output: Topic_ID, Topic_Name, Course_ID
 IF OBJECT_ID('dbo.sp_Topic_Select','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Topic_Select;
 GO
@@ -274,8 +277,8 @@ END;
 GO
 
 -- 10) sp_Topic_Insert
--- Params: @Topic_Name, @Course_ID | Output: New_Topic_ID
--- Errors: 50114 topic name duplicate in this course | 50112 course not found
+-- Params: @Topic_Name, @Course_ID 
+-- Output: New_Topic_ID
 IF OBJECT_ID('dbo.sp_Topic_Insert','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Topic_Insert;
 GO
@@ -304,8 +307,8 @@ END;
 GO
 
 -- 11) sp_Topic_Update
--- Params: @Topic_ID, @Topic_Name, @Course_ID | Output: Rows_Affected
--- Errors: 50111 topic not found | 50114 topic name duplicate in this course | 50112 course not found
+-- Params: @Topic_ID, @Topic_Name, @Course_ID 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Topic_Update','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Topic_Update;
 GO
@@ -341,8 +344,8 @@ END;
 GO
 
 -- 12) sp_Topic_Delete
--- Params: @Topic_ID | Output: Rows_Affected
--- Errors: 50111 topic not found | 50113 topic still referenced (FK 547)
+-- Params: @Topic_ID 
+-- Output: Rows_Affected
 IF OBJECT_ID('dbo.sp_Topic_Delete','P') IS NOT NULL
     DROP PROCEDURE dbo.sp_Topic_Delete;
 GO
