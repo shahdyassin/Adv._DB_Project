@@ -158,3 +158,82 @@ create or alter procedure sp_Choice_Delete
 		end catch
 	end;
 go
+-----------------------------------------------------------------
+-----------------------------------------------------------------
+create or alter procedure sp_Model_Answer_Select
+	@Model_Answer_ID int = null,
+	@Question_ID int = null
+	as
+	begin
+		set nocount on;
+		select Model_Answer_ID, Question_ID, Choice_ID
+		from Model_Answer
+		where (Model_Answer_ID = @Model_Answer_ID or @Model_Answer_ID is null) and
+			(Question_ID = @Question_ID or @Question_ID is null)
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Model_Answer_Insert
+	@Question_ID int, 
+	@Choice_ID int
+	as
+	begin
+		set nocount on;
+		if not exists (select 1 from Question where Question_ID = @Question_ID)
+			throw 50521, 'Question does not exist', 1;
+		if exists (select 1 from Model_Answer where Question_ID = @Question_ID)
+			throw 50522, 'Already has a model answer', 1;
+		if not exists (select 1 from Choice where Choice_ID = @Choice_ID and Question_ID = @Question_ID)
+			throw 50523, 'Choice does not belong to this question', 1;
+		begin try
+			insert into Model_Answer (Question_ID, Choice_ID)
+			values (@Question_ID, @Choice_ID);
+			select scope_identity() as new_Model_Answer_ID;
+		end try
+		begin catch
+			throw;
+		end catch
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Model_Answer_Update
+	@Model_Answer_ID int,
+	@Choice_ID int
+	as
+	begin
+		set nocount on;
+		declare @Question_ID int;
+		select @Question_ID = Question_ID
+		from Model_Answer
+		where Model_Answer_ID = @Model_Answer_ID;
+		if @Question_ID is null
+			throw 50524, 'Model answer does not exist', 1;
+		if not exists (select 1 from Choice where Choice_ID = @Choice_ID and Question_ID = @Question_ID)
+			throw 50525, 'Choice does not belong to this question', 1;
+		begin try
+			update Model_Answer
+			set Choice_ID = @Choice_ID
+			where Model_Answer_ID = @Model_Answer_ID;
+		end try
+		begin catch
+			throw;
+		end catch
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Model_Answer_Delete
+	@Model_Answer_ID int
+	as
+	begin
+		set nocount on;
+		if not exists (select 1 from Model_Answer where Model_Answer_ID = @Model_Answer_ID)
+			throw 50526, 'Model answer does not exist', 1;
+		begin try
+			delete from Model_Answer 
+			where Model_Answer_ID = @Model_Answer_ID;
+		end try
+		begin catch
+			throw;
+		end catch
+	end;
+go
