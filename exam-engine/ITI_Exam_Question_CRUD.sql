@@ -86,3 +86,75 @@ create or alter procedure sp_Question_Delete
 	end;
 go
 -----------------------------------------------------------------
+-----------------------------------------------------------------
+create or alter procedure sp_Choice_Select
+	@Choice_ID int = null,
+	@Question_ID int = null
+	as
+	begin
+		set nocount on;
+		select Choice_ID, Choice_Text, Question_ID
+		from Choice
+		where (Choice_ID = @Choice_ID or @Choice_ID is null) and 
+			(Question_ID = @Question_ID or @Question_ID is null)
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Choice_Insert
+	@Choice_Text nvarchar(500),
+	@Question_ID int
+	as 
+	begin
+		set nocount on;
+		if not exists (select 1 from Question where Question_ID = @Question_ID)
+			throw 50513, 'Question does not exist', 1;
+		begin try
+			insert into Choice (Choice_Text, Question_ID)
+			values (@Choice_Text, @Question_ID)
+			select scope_identity() as new_Choice_ID;
+		end try
+		begin catch
+			throw;
+		end catch
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Choice_Update
+	@Choice_ID int,
+	@Choice_Text nvarchar(500)
+	as
+	begin 
+		set nocount on;
+		if not exists (select 1 from Choice where Choice_ID = @Choice_ID)
+			throw 50514, 'Choice does not exist', 1;
+		begin try
+			update Choice
+			set Choice_Text = @Choice_Text
+			where Choice_ID = @Choice_ID;
+		end try
+		begin catch
+			throw;
+		end catch
+	end;
+go
+-----------------------------------------------------------------
+create or alter procedure sp_Choice_Delete
+	@Choice_ID int
+	as
+	begin
+		set nocount on;
+		if not exists (select 1 from Choice where Choice_ID = @Choice_ID)
+			throw 50517, 'Choice does not exist', 1;
+		if exists (select 1 from Model_Answer where Choice_ID = @Choice_ID)
+			throw 50518, 'Choice is selected as an answer', 1;
+
+		begin try
+			delete from Choice where Choice_ID = @Choice_ID;
+		end try
+		begin catch
+		if error_number() = 547
+			throw 50519, 'Can not delete this choice as it is selected as an answer by student', 1;
+		throw;
+		end catch
+	end;
+go
