@@ -1,6 +1,9 @@
 use ITI_Exam_DB;
 go
 
+/* 1. Question */
+-- Params: @Question_ID (optional, NULL = all rows)
+-- Output: result set of Question rows
 create or alter procedure sp_Question_Select
 	@Question_ID int = null
 	as
@@ -12,6 +15,8 @@ create or alter procedure sp_Question_Select
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Question_Text, @Type_ID, @Topic_ID, @Grade (must be > 0)
+-- Output: New_Question_ID (error if the type/topic is not found or the grade is invalid)
 create or alter procedure sp_Question_Insert
 	@Question_Text nvarchar(1000),
 	@Type_ID int,
@@ -24,10 +29,12 @@ create or alter procedure sp_Question_Insert
 		throw 50504, 'Question Type not found', 1;
 		if not exists (select 1 from Topic where Topic_ID = @Topic_ID)
 		throw 50505, 'Question Topic not found', 1;
+		if @Grade is null or @Grade <= 0
+		throw 50506, 'Grade must be greater than 0', 1;
 		begin try
 			insert into Question (Question_Text, Type_ID, Topic_ID, Grade)
 			values (@Question_Text, @Type_ID,@Topic_ID, @Grade); 
-			select scope_identity() as new_Question_ID;
+			select scope_identity() as New_Question_ID;
 		end try
 		begin catch
 			throw;
@@ -35,6 +42,8 @@ create or alter procedure sp_Question_Insert
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Question_ID, @Question_Text, @Type_ID, @Topic_ID, @Grade (must be > 0)
+-- Output: none (error if the question/type/topic is not found or the grade is invalid)
 create or alter procedure sp_Question_Update
 	@Question_ID int,
 	@Question_Text nvarchar(1000),
@@ -50,6 +59,8 @@ create or alter procedure sp_Question_Update
 		throw 50504, 'Question Type not found', 1;
 		if not exists (select 1 from Topic where Topic_ID = @Topic_ID)
 		throw 50505, 'Question Topic not found', 1;
+		if @Grade is null or @Grade <= 0
+		throw 50506, 'Grade must be greater than 0', 1;
 
 		begin try
 			update Question
@@ -66,6 +77,8 @@ create or alter procedure sp_Question_Update
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Question_ID
+-- Output: none (error if not found or it still has choices, a model answer or is used in exams)
 create or alter procedure sp_Question_Delete
 	@Question_ID int
 	as
@@ -80,13 +93,16 @@ create or alter procedure sp_Question_Delete
 
 		begin catch
 			if error_number() = 547
-				throw 50503, 'Can not delete this question as it has choices', 1;
+				throw 50503, 'Can not delete this question as it still has choices or a model answer, or it is used in exams', 1;
 			throw;
 		end catch
 	end;
 go
 -----------------------------------------------------------------
 -----------------------------------------------------------------
+/* 2. Choice */
+-- Params: @Choice_ID (optional), @Question_ID (optional), NULL = no filter
+-- Output: result set of Choice rows
 create or alter procedure sp_Choice_Select
 	@Choice_ID int = null,
 	@Question_ID int = null
@@ -100,6 +116,8 @@ create or alter procedure sp_Choice_Select
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Choice_Text, @Question_ID
+-- Output: New_Choice_ID (error if the question is not found)
 create or alter procedure sp_Choice_Insert
 	@Choice_Text nvarchar(500),
 	@Question_ID int
@@ -111,7 +129,7 @@ create or alter procedure sp_Choice_Insert
 		begin try
 			insert into Choice (Choice_Text, Question_ID)
 			values (@Choice_Text, @Question_ID)
-			select scope_identity() as new_Choice_ID;
+			select scope_identity() as New_Choice_ID;
 		end try
 		begin catch
 			throw;
@@ -119,6 +137,8 @@ create or alter procedure sp_Choice_Insert
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Choice_ID, @Choice_Text
+-- Output: none (error if the choice is not found)
 create or alter procedure sp_Choice_Update
 	@Choice_ID int,
 	@Choice_Text nvarchar(500)
@@ -138,6 +158,8 @@ create or alter procedure sp_Choice_Update
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Choice_ID
+-- Output: none (error if not found, it is a model answer, or students answered with it)
 create or alter procedure sp_Choice_Delete
 	@Choice_ID int
 	as
@@ -160,6 +182,9 @@ create or alter procedure sp_Choice_Delete
 go
 -----------------------------------------------------------------
 -----------------------------------------------------------------
+/* 3. Model_Answer */
+-- Params: @Model_Answer_ID (optional), @Question_ID (optional), NULL = no filter
+-- Output: result set of Model_Answer rows
 create or alter procedure sp_Model_Answer_Select
 	@Model_Answer_ID int = null,
 	@Question_ID int = null
@@ -173,6 +198,9 @@ create or alter procedure sp_Model_Answer_Select
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Question_ID, @Choice_ID
+-- Output: New_Model_Answer_ID (error if the question is not found, already has a model answer, 
+--								or the choice belongs to another question)
 create or alter procedure sp_Model_Answer_Insert
 	@Question_ID int, 
 	@Choice_ID int
@@ -188,7 +216,7 @@ create or alter procedure sp_Model_Answer_Insert
 		begin try
 			insert into Model_Answer (Question_ID, Choice_ID)
 			values (@Question_ID, @Choice_ID);
-			select scope_identity() as new_Model_Answer_ID;
+			select scope_identity() as New_Model_Answer_ID;
 		end try
 		begin catch
 			throw;
@@ -196,6 +224,8 @@ create or alter procedure sp_Model_Answer_Insert
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Model_Answer_ID, @Choice_ID
+-- Output: none (error if the model answer is not found or the choice belongs to another question)
 create or alter procedure sp_Model_Answer_Update
 	@Model_Answer_ID int,
 	@Choice_ID int
@@ -221,6 +251,8 @@ create or alter procedure sp_Model_Answer_Update
 	end;
 go
 -----------------------------------------------------------------
+-- Params: @Model_Answer_ID
+-- Output: none (error if the model answer is not found)
 create or alter procedure sp_Model_Answer_Delete
 	@Model_Answer_ID int
 	as
