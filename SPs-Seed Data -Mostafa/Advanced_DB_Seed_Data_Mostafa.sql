@@ -2,14 +2,10 @@ use ITI_Exam_DB;
 go
 
 /*
-    beginner-friendly seed data for Mostafa's four tables:
+    seed data for tables:
     Exam, Exam_Question, Student_Exam, and Student_Answer.
 
-    run the project's main seed scripts first. this file uses their
-    courses, instructors, students, questions, and choices.
-
-    this script can be run more than once. it checks for existing rows
-    before adding them.
+    run the project's main seed scripts first. 
 */
 
 set nocount on;
