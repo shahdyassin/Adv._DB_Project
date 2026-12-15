@@ -1,14 +1,6 @@
 use ITI_Exam_DB;
 go
 
-/* ============================================================
-   Test script for the exam engine SPs
-   - picks its own IDs (no hard-coded values)
-   - runs everything inside ONE transaction and rolls it back at the end,
-     so your database stays clean
-   - prints a PASS / FAIL table at the end
-   Run ITI_Exam_Seed.sql, ITI_Exam_Question_Seed.sql and ITI_Exam_Engine_SPs.sql first.
-   ============================================================ */
 set nocount on;
 
 declare @Course_ID int, @Instructor_ID int, @Student_ID int, @Unenrolled_ID int;
