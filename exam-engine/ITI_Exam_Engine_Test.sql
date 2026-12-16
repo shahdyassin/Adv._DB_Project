@@ -1,19 +1,6 @@
 use ITI_Exam_DB;
 go
 
-/* ============================================================
-   Test script for the exam engine SPs
-   - picks its own IDs (no hard-coded values)
-   - runs everything inside ONE transaction and rolls it back at the end,
-     so your database stays clean
-   - prints a PASS / FAIL table at the end
-   - the whole test is wrapped in TRY/CATCH: an unexpected error is logged as a FAIL row and
-     the transaction is rolled back, so it is never left open.
-     (SET XACT_ABORT ON is NOT used on purpose: it would also doom the transaction on the
-     errors this script triggers deliberately, and the rest of the tests could not run.)
-   Run these first, in this order: ITI_Exam_Seed.sql, ITI_Exam_Question_Seed.sql,
-   ITI_Exam_Question_Seed_Extra.sql, ITI_Exam_Question_CRUD.sql, ITI_Exam_Engine_SPs.sql.
-   ============================================================ */
 set nocount on;
 
 declare @Course_ID int, @Instructor_ID int, @Student_ID int, @Unenrolled_ID int;
