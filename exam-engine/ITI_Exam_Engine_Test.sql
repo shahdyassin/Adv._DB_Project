@@ -7,7 +7,12 @@ go
    - runs everything inside ONE transaction and rolls it back at the end,
      so your database stays clean
    - prints a PASS / FAIL table at the end
-   Run ITI_Exam_Seed.sql, ITI_Exam_Question_Seed.sql and ITI_Exam_Engine_SPs.sql first.
+   - the whole test is wrapped in TRY/CATCH: an unexpected error is logged as a FAIL row and
+     the transaction is rolled back, so it is never left open.
+     (SET XACT_ABORT ON is NOT used on purpose: it would also doom the transaction on the
+     errors this script triggers deliberately, and the rest of the tests could not run.)
+   Run these first, in this order: ITI_Exam_Seed.sql, ITI_Exam_Question_Seed.sql,
+   ITI_Exam_Question_Seed_Extra.sql, ITI_Exam_Question_CRUD.sql, ITI_Exam_Engine_SPs.sql.
    ============================================================ */
 set nocount on;
 
@@ -26,6 +31,7 @@ declare @qs  table (Question_ID int, Question_Text nvarchar(1000), Type_Name nva
 declare @sc  table (Total_Score decimal(5,2), Total_Degree int);
 declare @a   dbo.AnswerList;
 
+begin try
 begin tran;
 
 /* ---------- Setup: a course with an instructor and an enrolled student ---------- */
@@ -39,11 +45,7 @@ from Student s
 where not exists (select 1 from Student_Course sc where sc.Student_ID = s.Student_ID and sc.Course_ID = @Course_ID);
 
 if @Course_ID is null
-begin
-	print 'No course with both an instructor and an enrolled student was found. Check ITI_Exam_Seed.sql.';
-	rollback tran;
-	return;
-end;
+	throw 51000, 'No course with both an instructor and an enrolled student was found. Check ITI_Exam_Seed.sql.', 1;
 
 print concat('Using Course_ID=', @Course_ID, ', Instructor_ID=', @Instructor_ID, ', Student_ID=', @Student_ID);
 
@@ -97,6 +99,31 @@ end try begin catch insert into @log values (N'Generate: course not found', N'50
 begin try exec sp_Exam_Generate @Course_ID, -1, @Now, 60, 1, 1;
 	insert into @log values (N'Generate: instructor not found', N'50551', N'no error');
 end try begin catch insert into @log values (N'Generate: instructor not found', N'50551', cast(error_number() as nvarchar(20))); end catch;
+
+-- 1.3 CRUD rules for a question that is already used in an exam
+declare @UsedQ int, @UsedType int, @UsedTopic int, @UsedGrade int, @UsedText nvarchar(1000), @NewGrade int, @UsedMA int;
+select top 1 @UsedQ = q.Question_ID, @UsedType = q.Type_ID, @UsedTopic = q.Topic_ID, @UsedGrade = q.Grade, @UsedText = q.Question_Text
+from Exam_Question eq join Question q on q.Question_ID = eq.Question_ID
+where eq.Exam_ID = @Exam_ID
+order by q.Question_ID;
+set @NewGrade = @UsedGrade + 1;
+set @UsedMA = (select Model_Answer_ID from Model_Answer where Question_ID = @UsedQ);
+
+begin try exec sp_Question_Update @UsedQ, @UsedText, @UsedType, @UsedTopic, @NewGrade;
+	insert into @log values (N'Question update: grade change blocked when used in an exam', N'50507', N'no error');
+end try begin catch insert into @log values (N'Question update: grade change blocked when used in an exam', N'50507', cast(error_number() as nvarchar(20))); end catch;
+
+begin try exec sp_Question_Update @UsedQ, @UsedText, @UsedType, @UsedTopic, @UsedGrade;
+	insert into @log values (N'Question update: no grade/type change is allowed', N'no error', N'no error');
+end try begin catch insert into @log values (N'Question update: no grade/type change is allowed', N'no error', cast(error_number() as nvarchar(20))); end catch;
+
+begin try exec sp_Model_Answer_Delete @UsedMA;
+	insert into @log values (N'Model answer delete: blocked when the question is used in an exam', N'50527', N'no error');
+end try begin catch insert into @log values (N'Model answer delete: blocked when the question is used in an exam', N'50527', cast(error_number() as nvarchar(20))); end catch;
+
+begin try exec sp_Question_Insert N'Temporary test question', @UsedType, @UsedTopic, 0;
+	insert into @log values (N'Question insert: grade 0 is rejected', N'50506', N'no error');
+end try begin catch insert into @log values (N'Question insert: grade 0 is rejected', N'50506', cast(error_number() as nvarchar(20))); end catch;
 
 /* ---------- 2. sp_Exam_GetQuestions ---------- */
 insert into @qs
@@ -239,7 +266,24 @@ insert into @log select N'View: result is Pass or Fail (not "Not corrected")', N
 	cast(count(*) as nvarchar(50)) from vw_Student_Grade
 	where Student_ID = @Student_ID and Exam_ID = @Exam_ID and Result in (N'Pass', N'Fail');
 
-/* ---------- Result (shown before the rollback; @log is a table variable so it survives it) ---------- */
+/* ---------- 5. Seed data: every course must have 50+ questions that have a model answer ---------- */
+insert into @log (Test, Expected, Actual)
+select left(N'Course has 50+ questions with a model answer: ' + c.Course_Name, 100), N'1',
+	   case when count(q.Question_ID) >= 50 then N'1' else N'0' end
+from Course c
+left join Topic t    on t.Course_ID = c.Course_ID
+left join Question q on q.Topic_ID  = t.Topic_ID
+					and exists (select 1 from Model_Answer ma where ma.Question_ID = q.Question_ID)
+group by c.Course_ID, c.Course_Name;
+
+end try
+begin catch
+	-- anything unexpected is shown as a FAIL row instead of leaving the transaction open
+	insert into @log (Test, Expected, Actual)
+	values (left(N'UNEXPECTED ERROR: ' + error_message(), 100), N'no error', concat(error_number(), N' line ', error_line()));
+end catch;
+
+/* ---------- Result (@log is a table variable, so it survives the rollback) ---------- */
 if @@trancount > 0 rollback tran;   -- remove this line to keep the test data and inspect it
 
 select Id, Test, Expected, Actual,

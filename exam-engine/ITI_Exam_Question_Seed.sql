@@ -4,17 +4,21 @@ GO
 SET NOCOUNT ON;
 BEGIN TRY
     BEGIN TRAN;
-    IF NOT EXISTS (SELECT 1 FROM Topic WHERE Topic_Name IN (N'Joins', N'Constraints', N'Data Types', N'Functions'))
+    IF (SELECT COUNT(DISTINCT Topic_Name) FROM Topic WHERE Topic_Name IN (N'Joins', N'Constraints', N'Data Types', N'Functions')) < 4
         THROW 50590, 'Run ITI_Exam_Seed.sql first: the topics were not found.', 1;
     IF EXISTS (SELECT 1 FROM Question WHERE Question_Text = N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?')
         THROW 50591, 'This seed was already loaded.', 1;
 
+    DECLARE @FirstNewQ INT = ISNULL((SELECT MAX(Question_ID) FROM Question), 0);
+    DECLARE @Q  TABLE (Question_Text NVARCHAR(1000), Grade INT, Type_Name NVARCHAR(50), Course_Name NVARCHAR(100), Topic_Name NVARCHAR(150));
+    DECLARE @Ch TABLE (Question_Text NVARCHAR(1000), Choice_Text NVARCHAR(500));
+    DECLARE @MA TABLE (Question_Text NVARCHAR(1000), Correct_Choice NVARCHAR(500));
+
     /* ============================================================
-       1. Question 
+       1. Question
        ============================================================ */
-    INSERT INTO Question (Question_Text, Grade, Type_ID, Topic_ID)
-    SELECT v.Question_Text, v.Grade, qt.Type_ID, t.Topic_ID
-    FROM (VALUES
+    INSERT INTO @Q (Question_Text, Grade, Type_Name, Course_Name, Topic_Name)
+    VALUES
             -- SQL Server / Joins
             (N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?',             2, N'MCQ',        N'SQL Server', N'Joins'),
             (N'A CROSS JOIN between a table of 4 rows and a table of 5 rows returns how many rows?',                                     2, N'MCQ',        N'SQL Server', N'Joins'),
@@ -119,7 +123,14 @@ BEGIN TRY
             (N'A lambda function can contain multiple statements.',                                                                      1, N'True/False', N'Python Programming', N'Functions'),
             (N'A return statement ends the execution of the function immediately.',                                                      1, N'True/False', N'Python Programming', N'Functions'),
             (N'Python allows defining a function inside another function.',                                                              1, N'True/False', N'Python Programming', N'Functions')
-         ) AS v (Question_Text, Grade, Type_Name, Course_Name, Topic_Name)
+             ;
+
+    IF EXISTS (SELECT 1 FROM @Q GROUP BY Question_Text HAVING COUNT(*) > 1)
+        THROW 50597, 'The same question text appears twice in this script.', 1;
+
+    INSERT INTO Question (Question_Text, Grade, Type_ID, Topic_ID)
+    SELECT v.Question_Text, v.Grade, qt.Type_ID, t.Topic_ID
+    FROM @Q v
     JOIN Course        c  ON c.Course_Name = v.Course_Name
     JOIN Topic         t  ON t.Topic_Name  = v.Topic_Name AND t.Course_ID = c.Course_ID
     JOIN Question_Type qt ON qt.Type_Name  = v.Type_Name;
@@ -127,9 +138,8 @@ BEGIN TRY
     /* ============================================================
        2. Choice   
        ============================================================ */
-    INSERT INTO Choice (Choice_Text, Question_ID)
-    SELECT v.Choice_Text, q.Question_ID
-    FROM (VALUES
+    INSERT INTO @Ch (Question_Text, Choice_Text)
+    VALUES
             (N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?',             N'CROSS JOIN'),
             (N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?',             N'INNER JOIN'),
             (N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?',             N'FULL OUTER JOIN'),
@@ -549,15 +559,18 @@ BEGIN TRY
 
             (N'Python allows defining a function inside another function.',                                                              N'True'),
             (N'Python allows defining a function inside another function.',                                                              N'False')
-         ) AS v (Question_Text, Choice_Text)
-    JOIN Question q ON q.Question_Text = v.Question_Text;
+             ;
+
+    INSERT INTO Choice (Choice_Text, Question_ID)
+    SELECT v.Choice_Text, q.Question_ID
+    FROM @Ch v
+    JOIN Question q ON q.Question_Text = v.Question_Text AND q.Question_ID > @FirstNewQ;
 
     /* ============================================================
        3. Model_Answer 
        ============================================================ */
-    INSERT INTO Model_Answer (Question_ID, Choice_ID)
-    SELECT q.Question_ID, c.Choice_ID
-    FROM (VALUES
+    INSERT INTO @MA (Question_Text, Correct_Choice)
+    VALUES
             (N'Which join returns all rows from both tables, matching them where possible and filling the rest with NULLs?',             N'FULL OUTER JOIN'),
             (N'A CROSS JOIN between a table of 4 rows and a table of 5 rows returns how many rows?',                                     N'20'),
             (N'Which keyword specifies the matching condition between two tables in an ANSI-style join?',                                N'ON'),
@@ -658,12 +671,38 @@ BEGIN TRY
             (N'A lambda function can contain multiple statements.',                                                                      N'False'),
             (N'A return statement ends the execution of the function immediately.',                                                      N'True'),
             (N'Python allows defining a function inside another function.',                                                              N'True')
-         ) AS v (Question_Text, Correct_Choice)
-    JOIN Question q ON q.Question_Text = v.Question_Text
+             ;
+
+    INSERT INTO Model_Answer (Question_ID, Choice_ID)
+    SELECT q.Question_ID, c.Choice_ID
+    FROM @MA v
+    JOIN Question q ON q.Question_Text = v.Question_Text AND q.Question_ID > @FirstNewQ
     JOIN Choice   c ON c.Question_ID   = q.Question_ID
                    AND c.Choice_Text   = v.Correct_Choice;
 
+    /* ============================================================
+       4. Validation (everything is rolled back if one check fails)
+       ============================================================ */
+    IF (SELECT COUNT(*) FROM Question WHERE Question_ID > @FirstNewQ) <> (SELECT COUNT(*) FROM @Q)
+        THROW 50592, 'Some questions were not inserted: check the course, topic and question type names.', 1;
+    IF (SELECT COUNT(*) FROM Choice WHERE Question_ID > @FirstNewQ) <> (SELECT COUNT(*) FROM @Ch)
+        THROW 50598, 'Some choices were not inserted: check that every choice text matches a question text.', 1;
+    IF (SELECT COUNT(*) FROM Model_Answer WHERE Question_ID > @FirstNewQ) <> (SELECT COUNT(*) FROM @MA)
+        THROW 50599, 'Some model answers were not inserted: check that every model answer matches one of its choices.', 1;
+    IF EXISTS (SELECT 1 FROM Question q
+               WHERE q.Question_ID > @FirstNewQ
+                 AND (SELECT COUNT(*) FROM Model_Answer ma WHERE ma.Question_ID = q.Question_ID) <> 1)
+        THROW 50595, 'Every question must have exactly one model answer.', 1;
+    IF EXISTS (SELECT 1 FROM Question q
+               JOIN Question_Type qt ON qt.Type_ID = q.Type_ID
+               WHERE q.Question_ID > @FirstNewQ
+                 AND (SELECT COUNT(*) FROM Choice c WHERE c.Question_ID = q.Question_ID)
+                     <> CASE WHEN qt.Type_Name = N'MCQ' THEN 4 ELSE 2 END)
+        THROW 50596, 'Wrong number of choices: an MCQ must have 4 and a True/False question must have 2.', 1;
+
     COMMIT TRAN;
+    DECLARE @Loaded INT = (SELECT COUNT(*) FROM @Q);
+    PRINT CONCAT('Seed loaded: ', @Loaded, ' questions.');
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRAN;
