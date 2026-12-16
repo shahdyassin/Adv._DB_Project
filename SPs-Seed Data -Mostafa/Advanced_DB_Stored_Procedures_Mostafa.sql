@@ -1,11 +1,6 @@
 use ITI_Exam_DB;
 go
 
-/*
-    crud stored procedures
-    these procedures are for :
-    Exam, Exam_Question, Student_Exam, and Student_Answer.
-*/
 
 /* ================================================================
    1. Exam
@@ -59,6 +54,9 @@ as
 begin
     set nocount on;
 
+    if not exists (select 1 from dbo.Exam where Exam_ID = @Exam_ID)
+        throw 51011, 'Exam not found.', 1;
+
     update dbo.Exam
     set Exam_Date = @Exam_Date,
         Duration_Min = @Duration_Min,
@@ -78,10 +76,20 @@ as
 begin
     set nocount on;
 
-    delete from dbo.Exam
-    where Exam_ID = @Exam_ID;
+    if not exists (select 1 from dbo.Exam where Exam_ID = @Exam_ID)
+        throw 51011, 'Exam not found.', 1;
 
-    select @@rowcount as Rows_Affected;
+    begin try
+        delete from dbo.Exam
+        where Exam_ID = @Exam_ID;
+
+        select @@rowcount as Rows_Affected;
+    end try
+    begin catch
+        if error_number() = 547
+            throw 51012, 'Cannot delete this exam because student exam records still use it.', 1;
+        throw;
+    end catch
 end;
 go
 
@@ -129,6 +137,12 @@ as
 begin
     set nocount on;
 
+    if not exists (
+        select 1 from dbo.Exam_Question
+        where Exam_ID = @Exam_ID and Question_ID = @Question_ID
+    )
+        throw 51111, 'Exam-question link not found.', 1;
+
     update dbo.Exam_Question
     set Exam_ID = @New_Exam_ID,
         Question_ID = @New_Question_ID
@@ -147,11 +161,24 @@ as
 begin
     set nocount on;
 
-    delete from dbo.Exam_Question
-    where Exam_ID = @Exam_ID
-      and Question_ID = @Question_ID;
+    if not exists (
+        select 1 from dbo.Exam_Question
+        where Exam_ID = @Exam_ID and Question_ID = @Question_ID
+    )
+        throw 51111, 'Exam-question link not found.', 1;
 
-    select @@rowcount as Rows_Affected;
+    begin try
+        delete from dbo.Exam_Question
+        where Exam_ID = @Exam_ID
+          and Question_ID = @Question_ID;
+
+        select @@rowcount as Rows_Affected;
+    end try
+    begin catch
+        if error_number() = 547
+            throw 51112, 'Cannot remove this question because student answers still use it.', 1;
+        throw;
+    end catch
 end;
 go
 
@@ -192,6 +219,7 @@ end;
 go
 
 -- update the time or score for one student's exam attempt.
+-- null means keep the current value for that column.
 create or alter procedure dbo.sp_Student_Exam_Update
     @Student_ID int,
     @Exam_ID int,
@@ -202,10 +230,16 @@ as
 begin
     set nocount on;
 
+    if not exists (
+        select 1 from dbo.Student_Exam
+        where Student_ID = @Student_ID and Exam_ID = @Exam_ID
+    )
+        throw 51211, 'Student exam record not found.', 1;
+
     update dbo.Student_Exam
-    set Start_Time = @Start_Time,
-        Submit_Time = @Submit_Time,
-        Total_Score = @Total_Score
+    set Start_Time = coalesce(@Start_Time, Start_Time),
+        Submit_Time = coalesce(@Submit_Time, Submit_Time),
+        Total_Score = coalesce(@Total_Score, Total_Score)
     where Student_ID = @Student_ID
       and Exam_ID = @Exam_ID;
 
@@ -220,6 +254,12 @@ create or alter procedure dbo.sp_Student_Exam_Delete
 as
 begin
     set nocount on;
+
+    if not exists (
+        select 1 from dbo.Student_Exam
+        where Student_ID = @Student_ID and Exam_ID = @Exam_ID
+    )
+        throw 51211, 'Student exam record not found.', 1;
 
     delete from dbo.Student_Exam
     where Student_ID = @Student_ID
@@ -278,6 +318,14 @@ as
 begin
     set nocount on;
 
+    if not exists (
+        select 1 from dbo.Student_Answer
+        where Student_ID = @Student_ID
+          and Exam_ID = @Exam_ID
+          and Question_ID = @Question_ID
+    )
+        throw 51311, 'Student answer not found.', 1;
+
     update dbo.Student_Answer
     set Choice_ID = @Choice_ID,
         Is_Correct = @Is_Correct
@@ -297,6 +345,14 @@ create or alter procedure dbo.sp_Student_Answer_Delete
 as
 begin
     set nocount on;
+
+    if not exists (
+        select 1 from dbo.Student_Answer
+        where Student_ID = @Student_ID
+          and Exam_ID = @Exam_ID
+          and Question_ID = @Question_ID
+    )
+        throw 51311, 'Student answer not found.', 1;
 
     delete from dbo.Student_Answer
     where Student_ID = @Student_ID
