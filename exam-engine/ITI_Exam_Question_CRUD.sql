@@ -43,7 +43,8 @@ create or alter procedure sp_Question_Insert
 go
 -----------------------------------------------------------------
 -- Params: @Question_ID, @Question_Text, @Type_ID, @Topic_ID, @Grade (must be > 0)
--- Output: none (error if the question/type/topic is not found or the grade is invalid)
+-- Output: none (error if the question/type/topic is not found, the grade is invalid,
+--         or the grade/type is changed for a question that is already used in an exam)
 create or alter procedure sp_Question_Update
 	@Question_ID int,
 	@Question_Text nvarchar(1000),
@@ -61,6 +62,13 @@ create or alter procedure sp_Question_Update
 		throw 50505, 'Question Topic not found', 1;
 		if @Grade is null or @Grade <= 0
 		throw 50506, 'Grade must be greater than 0', 1;
+
+		-- changing the grade or the type of a question that is already in an exam would break Exam.Total_Degree
+		if exists (select 1 from Exam_Question where Question_ID = @Question_ID)
+		   and exists (select 1 from Question
+					   where Question_ID = @Question_ID
+					   and (Grade <> @Grade or Type_ID <> @Type_ID))
+			throw 50507, 'Can not change the grade or the type of a question that is used in an exam', 1;
 
 		begin try
 			update Question
@@ -199,8 +207,7 @@ create or alter procedure sp_Model_Answer_Select
 go
 -----------------------------------------------------------------
 -- Params: @Question_ID, @Choice_ID
--- Output: New_Model_Answer_ID (error if the question is not found, already has a model answer, 
---								or the choice belongs to another question)
+-- Output: New_Model_Answer_ID (error if the question is not found, already has a model answer, or the choice belongs to another question)
 create or alter procedure sp_Model_Answer_Insert
 	@Question_ID int, 
 	@Choice_ID int
@@ -252,7 +259,7 @@ create or alter procedure sp_Model_Answer_Update
 go
 -----------------------------------------------------------------
 -- Params: @Model_Answer_ID
--- Output: none (error if the model answer is not found)
+-- Output: none (error if the model answer is not found or its question is used in an exam)
 create or alter procedure sp_Model_Answer_Delete
 	@Model_Answer_ID int
 	as
@@ -260,6 +267,11 @@ create or alter procedure sp_Model_Answer_Delete
 		set nocount on;
 		if not exists (select 1 from Model_Answer where Model_Answer_ID = @Model_Answer_ID)
 			throw 50526, 'Model answer does not exist', 1;
+		-- without a model answer, sp_Exam_Correct could not correct this question in the exams that use it
+		if exists (select 1 from Model_Answer ma
+				   join Exam_Question eq on eq.Question_ID = ma.Question_ID
+				   where ma.Model_Answer_ID = @Model_Answer_ID)
+			throw 50527, 'Can not delete the model answer of a question that is used in an exam', 1;
 		begin try
 			delete from Model_Answer 
 			where Model_Answer_ID = @Model_Answer_ID;
