@@ -1,0 +1,38 @@
+@model ExamResultsViewModel
+@{
+    ViewData["Title"] = "Results of exam " + Model.ExamId;
+    string T(DateTime d) => d.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page-head">
+    <div>
+        <h1>Exam @Model.ExamId, @Model.CourseName</h1>
+        <p class="result-sub">Opened @T(Model.ExamDate). @Model.SubmittedCount of @Model.Rows.Count students submitted.</p>
+    </div>
+    <a class="btn btn-ghost" asp-action="Dashboard">Back to my exams</a>
+</div>
+
+<section class="sheet block">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Student</th><th>State</th><th>Submitted</th><th>Score</th><th>Percentage</th><th>Result</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td>@r.StudentName</td>
+                    <td>@r.State</td>
+                    <td>@(r.SubmitTime.HasValue ? T(r.SubmitTime.Value) : "-")</td>
+                    <td class="num">@(r.Score.HasValue ? r.Score.Value.ToString("0.##") + " of " + Model.TotalDegree : "-")</td>
+                    <td class="num">@(r.Percentage.HasValue ? r.Percentage.Value.ToString("0.##") + "%" : "-")</td>
+                    <td>
+                        @if (r.Passed == true) { <span class="badge ok">Pass</span> }
+                        else if (r.Passed == false) { <span class="badge bad">Fail</span> }
+                        else { <span class="hint">-</span> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

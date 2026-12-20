@@ -1,0 +1,84 @@
+@model InstructorDashboardViewModel
+@{
+    ViewData["Title"] = "My exams and students";
+    string T(DateTime d) => d.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page-head">
+    <div>
+        <h1>Hello @Model.Name</h1>
+        <p class="result-sub">Your exams, and the students of your courses.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Generate">Create an exam</a>
+</div>
+
+<div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+<section class="sheet block">
+    <h2>Your exams</h2>
+    @if (Model.Exams.Count == 0)
+    {
+        <p class="hint">You have not created an exam yet. Use Create an exam to make the first one.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Exam</th><th>Course</th><th>Opens</th><th>Duration</th><th>Points</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var e in Model.Exams)
+                {
+                    <tr>
+                        <td class="num">@e.ExamId</td>
+                        <td>@e.CourseName</td>
+                        <td>@T(e.ExamDate)</td>
+                        <td class="num">@e.DurationMin min</td>
+                        <td class="num">@e.TotalDegree</td>
+                        <td><span class="badge @(e.Status == "Open now" ? "ok" : "")">@e.Status</span></td>
+                        <td><a asp-action="Results" asp-route-examId="@e.ExamId">See results</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="block">
+    <h2 class="block-title">Your courses and students</h2>
+    @if (Model.Courses.Count == 0)
+    {
+        <p class="hint">No course is assigned to you yet.</p>
+    }
+    @foreach (var c in Model.Courses)
+    {
+        <details class="sheet course" open>
+            <summary>
+                <span class="course-name">@c.CourseName</span>
+                <span class="hint">@c.Students.Count @(c.Students.Count == 1 ? "student" : "students")</span>
+            </summary>
+            @if (c.Students.Count == 0)
+            {
+                <p class="hint">No student is enrolled in this course.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Student</th><th>Enrolled</th><th>Last exam grade</th></tr></thead>
+                        <tbody>
+                        @foreach (var s in c.Students)
+                        {
+                            <tr>
+                                <td>@s.StudentName</td>
+                                <td>@(s.EnrollDate?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "-")</td>
+                                <td class="num">@(s.Grade.HasValue ? s.Grade.Value.ToString("0.##") + "%" : "-")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </details>
+    }
+</section>

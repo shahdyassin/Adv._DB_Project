@@ -1,0 +1,62 @@
+@model GenerateExamViewModel
+@{
+    ViewData["Title"] = "Create an exam";
+}
+
+<div class="start">
+    <section class="intro">
+        <h1>Create an exam</h1>
+        <p class="lede">Pick one of your courses and say how many questions of each type. The system draws them at random from the question bank.</p>
+        <ul class="rules">
+            <li>Every student gets the same questions in this exam.</li>
+            <li>Leave the start time empty to open the exam right now.</li>
+            <li>You get an exam number to give to the students.</li>
+        </ul>
+    </section>
+
+    <form asp-action="Generate" method="post" class="sheet start-form" novalidate>
+        <h2>Exam settings</h2>
+
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+        <div class="field">
+            <label asp-for="CourseId">Course</label>
+            <select asp-for="CourseId">
+                <option value="">Choose a course</option>
+                @foreach (var c in Model.Courses.OrderBy(c => c.CourseName))
+                {
+                    <option value="@c.CourseId" selected="@(Model.CourseId == c.CourseId)">@c.CourseName</option>
+                }
+            </select>
+            <span asp-validation-for="CourseId" class="field-error"></span>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="McqCount">MCQ questions</label>
+                <input asp-for="McqCount" type="number" min="0" inputmode="numeric" />
+                <span asp-validation-for="McqCount" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="TfCount">True/False questions</label>
+                <input asp-for="TfCount" type="number" min="0" inputmode="numeric" />
+                <span asp-validation-for="TfCount" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="DurationMin">Duration in minutes</label>
+                <input asp-for="DurationMin" type="number" min="1" inputmode="numeric" />
+                <span asp-validation-for="DurationMin" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="StartTime">Start time</label>
+                <input asp-for="StartTime" type="datetime-local" />
+                <span class="hint">Empty means open now.</span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create exam</button>
+    </form>
+</div>
