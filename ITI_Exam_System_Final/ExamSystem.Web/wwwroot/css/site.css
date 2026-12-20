@@ -1,8 +1,3 @@
-/* ITI Exam Portal.
-   Idea: the screen behaves like a printed exam paper + an answer sheet.
-   Questions are set in a serif (the paper), answers are bubbles (the sheet).
-   Red is used only for the brand, the main action and time pressure. */
-
 :root {
     --paper: #eceef2;
     --sheet: #ffffff;
