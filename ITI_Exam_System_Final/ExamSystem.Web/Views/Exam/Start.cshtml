@@ -1,0 +1,36 @@
+@model StartViewModel
+@{
+    ViewData["Title"] = "Start exam";
+}
+
+<div class="start">
+    <section class="intro">
+        <h1>Sit your exam</h1>
+        <p class="lede">Hello @User.Identity!.Name. Type the exam number your instructor gave you.</p>
+        <ul class="rules">
+            <li>Answer in any order and change an answer until you submit.</li>
+            <li>The exam closes at a fixed time. Open it when you are ready to start.</li>
+            <li>Questions you leave blank count as wrong.</li>
+        </ul>
+
+        <div class="omr" aria-hidden="true">
+            <div class="omr-row"><span class="omr-n">1</span><i>A</i><i>B</i><i class="on">C</i><i>D</i></div>
+            <div class="omr-row"><span class="omr-n">2</span><i class="on">A</i><i>B</i><i>C</i><i>D</i></div>
+            <div class="omr-row"><span class="omr-n">3</span><i>A</i><i>B</i><i>C</i><i class="on">D</i></div>
+        </div>
+    </section>
+
+    <form asp-action="Start" method="post" class="sheet start-form" novalidate>
+        <h2>Open your exam</h2>
+
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+        <div class="field">
+            <label asp-for="ExamId">Exam number</label>
+            <input asp-for="ExamId" type="number" min="1" inputmode="numeric" autofocus placeholder="e.g. 12" />
+            <span asp-validation-for="ExamId" class="field-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Open exam</button>
+    </form>
+</div>

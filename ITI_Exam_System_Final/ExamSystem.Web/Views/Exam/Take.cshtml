@@ -1,0 +1,102 @@
+@model TakeExamViewModel
+@{
+    ViewData["Title"] = "Exam " + Model.ExamId;
+    ViewData["HideHeader"] = true;
+    ViewData["PageClass"] = "page-take";
+    var total = Model.Questions.Count;
+}
+
+<div class="exam-bar" id="examBar">
+    <div class="exam-bar-inner">
+        <div class="who">
+            <span class="brand-mark">ITI</span>
+            <div class="who-text">
+                <strong>@Model.StudentName</strong>
+                <span>Exam @Model.ExamId</span>
+            </div>
+        </div>
+
+        <div class="progress-text" aria-live="off">
+            <strong id="answeredCount">0</strong> of @total answered
+        </div>
+
+        <div class="timer" id="timerBox" role="timer" aria-label="Time left">
+            <span class="timer-label">Time left</span>
+            <span class="timer-value" id="timer">--:--</span>
+        </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+<div class="visually-hidden" role="status" id="timerStatus"></div>
+
+<form id="examForm" asp-action="Submit" method="post" class="take"
+      data-remaining="@Model.RemainingSeconds"
+      data-key="exam-@Model.ExamId"
+      data-total="@total">
+    <input type="hidden" name="examId" value="@Model.ExamId" />
+
+    <div class="take-grid">
+        <div class="questions">
+            @for (var i = 0; i < total; i++)
+            {
+                var q = Model.Questions[i];
+                <fieldset class="question sheet" id="q-@q.QuestionId" data-qid="@q.QuestionId">
+                    <legend class="visually-hidden">Question @(i + 1)</legend>
+                    <div class="q-head">
+                        <span class="q-num">@(i + 1)</span>
+                        <span class="q-pts">@q.Grade @(q.Grade == 1 ? "point" : "points")</span>
+                    </div>
+                    <p class="q-text">@q.Text</p>
+
+                    <div class="opts @(q.IsTrueFalse ? "opts-tf" : "")">
+                        @for (var c = 0; c < q.Choices.Count; c++)
+                        {
+                            var ch = q.Choices[c];
+                            var letter = q.IsTrueFalse ? (ch.Text.Length > 0 ? ch.Text.Substring(0, 1).ToUpperInvariant() : "") : ((char)('A' + c)).ToString();
+                            <label class="opt">
+                                <input type="radio" name="answers[@q.QuestionId]" value="@ch.ChoiceId" />
+                                <span class="bubble">@letter</span>
+                                <span class="opt-text">@ch.Text</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
+            <div class="submit-row">
+                <button type="submit" class="btn btn-primary" id="submitBtn">Submit answers</button>
+            </div>
+        </div>
+
+        <aside class="navigator" aria-label="Question navigator">
+            <h2>Questions</h2>
+            <div class="nav-grid">
+                @for (var i = 0; i < total; i++)
+                {
+                    <a href="#q-@Model.Questions[i].QuestionId" class="nav-dot" data-qid="@Model.Questions[i].QuestionId">@(i + 1)</a>
+                }
+            </div>
+            <p class="nav-legend"><span class="nav-dot on" aria-hidden="true"></span> answered</p>
+            <p class="nav-points">@Model.TotalPoints points in total</p>
+            <button type="button" class="btn btn-primary btn-block" id="submitBtnSide">Submit answers</button>
+        </aside>
+    </div>
+</form>
+
+<dialog id="confirmDialog" class="dialog">
+    <h2>Submit your answers?</h2>
+    <p id="confirmText"></p>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="keepWorking">Keep working</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmit">Submit answers</button>
+    </div>
+</dialog>
+
+<dialog id="timeUpDialog" class="dialog">
+    <h2>Time is up</h2>
+    <p>Submitting your answers now.</p>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/exam.js" asp-append-version="true"></script>
+}

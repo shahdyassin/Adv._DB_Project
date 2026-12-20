@@ -1,0 +1,46 @@
+@model ExamCreatedViewModel
+@{
+    ViewData["Title"] = "Exam created";
+    string T(DateTime d) => d.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<section class="created sheet">
+    <div class="created-main">
+        <h1>Exam created</h1>
+        <p class="result-sub">Give this number to the students:</p>
+        <div class="exam-number">@Model.ExamId</div>
+        <p class="created-state @(Model.IsOpenNow ? "open" : "")">
+            @(Model.IsOpenNow ? "Open now" : (Model.StartsAt > DateTime.Now ? "Not open yet" : "Closed"))
+        </p>
+
+        <dl class="facts">
+            <div><dt>Course</dt><dd>@Model.CourseName</dd></div>
+            <div><dt>Opens</dt><dd>@T(Model.StartsAt)</dd></div>
+            <div><dt>Closes</dt><dd>@T(Model.ClosesAt)</dd></div>
+            <div><dt>Duration</dt><dd>@Model.DurationMin minutes</dd></div>
+            <div><dt>Total points</dt><dd>@Model.TotalDegree</dd></div>
+        </dl>
+
+        <div class="actions">
+            <a class="btn btn-primary" asp-action="Results" asp-route-examId="@Model.ExamId">See the results</a>
+            <a class="btn btn-ghost" asp-action="Generate">Create another exam</a>
+        </div>
+    </div>
+
+    <div class="created-side">
+        <h2>Students who can take it</h2>
+        @if (Model.Students.Count == 0)
+        {
+            <p class="hint">No student is enrolled in this course yet.</p>
+        }
+        else
+        {
+            <ul class="student-list">
+                @foreach (var s in Model.Students)
+                {
+                    <li>@s.StudentName</li>
+                }
+            </ul>
+        }
+    </div>
+</section>

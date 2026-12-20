@@ -1,0 +1,31 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="start">
+    <section class="intro">
+        <h1>Welcome</h1>
+        <p class="lede">Sign in with your name to take your exams or to manage your courses.</p>
+
+        <div class="omr" aria-hidden="true">
+            <div class="omr-row"><span class="omr-n">1</span><i>A</i><i>B</i><i class="on">C</i><i>D</i></div>
+            <div class="omr-row"><span class="omr-n">2</span><i class="on">A</i><i>B</i><i>C</i><i>D</i></div>
+            <div class="omr-row"><span class="omr-n">3</span><i>A</i><i>B</i><i>C</i><i class="on">D</i></div>
+        </div>
+    </section>
+
+    <form asp-action="Login" method="post" class="sheet start-form" novalidate>
+        <h2>Sign in</h2>
+
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+        <div class="field">
+            <label asp-for="FullName">First and last name</label>
+            <input asp-for="FullName" autocomplete="off" autofocus placeholder="Omar Khaled" />
+            <span asp-validation-for="FullName" class="field-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Continue</button>
+    </form>
+</div>

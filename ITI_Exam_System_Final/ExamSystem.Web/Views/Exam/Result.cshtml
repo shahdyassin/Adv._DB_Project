@@ -1,0 +1,32 @@
+@model ResultViewModel
+@{
+    ViewData["Title"] = "Result";
+    var pct = (double)Model.Percentage;
+    var circ = 2 * Math.PI * 54;
+    var offset = circ * (1 - Math.Clamp(pct, 0, 100) / 100);
+    string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<section class="result sheet @(Model.Passed ? "is-pass" : "is-fail")">
+    <div class="ring" style="--c:@F(circ); --o:@F(offset)">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="54" />
+            <circle class="ring-fg" cx="60" cy="60" r="54" />
+        </svg>
+        <div class="ring-label">
+            <strong>@Model.Percentage.ToString("0.##")%</strong>
+        </div>
+    </div>
+
+    <div class="result-body">
+        <h1>@(Model.Passed ? "You passed" : "You did not reach the pass mark")</h1>
+        <p class="result-sub">@Model.StudentName, exam @Model.ExamId</p>
+
+        <dl class="facts">
+            <div><dt>Score</dt><dd>@Model.TotalScore.ToString("0.##") of @Model.TotalDegree points</dd></div>
+            <div><dt>Pass mark</dt><dd>@ResultViewModel.PassMark.ToString("0")%</dd></div>
+        </dl>
+
+        <a class="btn btn-primary" asp-action="Start">Back to start</a>
+    </div>
+</section>
