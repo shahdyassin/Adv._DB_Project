@@ -5,7 +5,7 @@
     var remaining = parseInt(form.dataset.remaining, 10) || 0;
     var total = parseInt(form.dataset.total, 10) || 0;
     var storeKey = form.dataset.key;
-    var deadline = Date.now() + remaining * 1000;   // based on the clock, so a background tab does not drift
+    var deadline = Date.now() + remaining * 1000;   
 
     var timerBox = document.getElementById('timerBox');
     var timerEl = document.getElementById('timer');
@@ -71,7 +71,7 @@
         submitting = true;
         try { sessionStorage.removeItem(storeKey); } catch (e) { }
         form.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
-        form.submit();   // form.submit() does not fire the submit event, so there is no loop
+        form.submit();  
     }
 
     form.addEventListener('submit', function (e) { e.preventDefault(); openConfirm(); });
