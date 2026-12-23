@@ -222,6 +222,7 @@ The following diagram show the mapping of the ERD into relational tables, includ
 <p align="center">
   <img src="docs/images/Last_Version_Mapping.png" alt="Database Mapping - Part 1" width="100%" />
 </p>
+
 ---
 
 ## Web application
