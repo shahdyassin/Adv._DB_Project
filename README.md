@@ -205,6 +205,25 @@ erDiagram
 
 ---
 
+## Database Design
+
+### Entity Relationship Diagram (ERD)
+
+The ERD illustrates the database entities, their attributes, primary keys, foreign keys, and relationships.
+
+<p align="center">
+  <img src="docs/images/Last_Version_ERD.png" alt="ITI Exam System ERD" width="100%" />
+</p>
+
+### Database Mapping
+
+The following diagram show the mapping of the ERD into relational tables, including primary keys and foreign key relationships.
+
+<p align="center">
+  <img src="docs/images/Last_Version_Mapping.png" alt="Database Mapping - Part 1" width="100%" />
+</p>
+---
+
 ## Web application
 
 | | Student | Instructor |
